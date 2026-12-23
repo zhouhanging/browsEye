@@ -1,0 +1,121 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>browsEye · Naive UI 测试台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 system-ui;color:#1c3240;background:#f4f6f8}
+main{max-width:1250px;margin:auto;padding:24px 4vw}
+header,nav,footer,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.line{justify-content:space-between}header{padding-bottom:18px;border-bottom:1px solid #dbe2e7}
+.logo{font-size:23px;letter-spacing:-1px;color:#14323b}.logo span,.good{color:#00876e}
+small,.muted{color:#627582}small{font-size:12px}
+h1{font-size:26px;margin:22px 0 4px}h2{font-size:16px;margin:0}p{margin:0 0 18px}
+button,select{font:inherit;padding:9px 14px;border:1px solid #d4dfe4;border-radius:8px;background:white;color:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#00876e}button:disabled{opacity:.5;cursor:default}
+#run{background:#007e68;color:#fff;border:0;font-weight:600;padding:10px 22px}
+section{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;margin-top:18px}
+article,aside{background:white;border:1px solid #dde5e9;border-radius:14px;overflow:hidden}
+.line,footer{padding:16px 20px}
+.stage{background:#edf1f5;height:clamp(285px,40vh,410px);display:flex;justify-content:center;overflow:hidden;align-items:center}
+img{width:100%;height:100%;object-fit:cover;object-position:center 28%}
+.stage.full img{object-fit:contain;object-position:center}
+#size{font-size:12px;padding:4px 9px}
+#steps{max-height:480px;overflow:auto;padding:0 10px 12px}
+.step{display:flex;gap:12px;align-items:center;border:1px solid transparent;width:100%;text-align:left;padding:10px}
+.step.on{background:#e5f6f1;color:#006d59;border-color:#b8e4d9}
+.step small{display:block}.step time{margin-left:auto;font-size:12px;color:#627582}
+#slider{flex:1;accent-color:#00876e;min-width:70px}
+#detail{padding:0 20px 18px;min-height:50px;font-size:13px}
+#outcome{margin-top:16px;border-radius:10px;padding:14px 18px;background:#e1f3ee;color:#006752}
+#outcome.bad{background:#fee8e6;color:#9e3928}
+@media(max-width:850px){section{grid-template-columns:1fr}#steps{max-height:290px}main{padding:16px}nav{margin-top:8px}}
+</style>
+<main>
+<header><b class=logo>brows<span>Eye</span></b><small>本地测试台　 /　 Chrome · OpenCV</small></header>
+<div class=line style="padding:0"><div><h1 id=heading>远程搜索选择框</h1><p class=muted>Naive UI · NSelect　 /　 目标值　<b>杭州研发中心</b></p></div>
+<nav><select id=cases aria-label="测试场景">
+<optgroup label="跨窗口与附件">
+<option value=application>采购申请 · 完整流程</option><option value=popup-cancel>子窗口取消</option><option value=wrong-return>回填不一致</option><option value=upload-reject>附件被拒</option><option value=no-receipt>附件缺少回执</option><option value=no-chooser>未弹出文件选择器</option>
+</optgroup><optgroup label="远程搜索"><option value=normal>常规选择</option><option value=first>首项命中</option><option value=duplicate>同名拒选</option><option value=empty>无搜索结果</option><option value=retry>短关键词重试</option><option value=slow>延迟加载</option><option value=reject>失焦校验失败</option>
+</optgroup></select><button id=run>运行测试</button></nav></div>
+<section>
+<article>
+<div class=line><h2>浏览器画面</h2><small id=progress></small><button id=size>完整画面</button></div>
+<div class=stage id=stage><img id=shot hidden alt="所选步骤的真实浏览器截图"></div>
+<footer><button id=play>回放</button><input aria-label="观察步骤" type=range min=0 value=0 max=0 id=slider><small id=count></small></footer>
+<div id=detail></div>
+</article>
+<aside><div class=line><h2>识别与动作</h2><small>点击步骤查看</small></div><div id=steps></div></aside>
+</section>
+<div id=outcome role=status></div><br>
+<small>画面来自独立 Chrome 会话，按稳定观察帧展示。候选数据与校验响应由本地测试页模拟。新测试会替换本次记录。</small>
+</main>
+<script>
+const $=id=>document.getElementById(id),labels={ArrowDown:'↓',Enter:'回车',Tab:'Tab',Escape:'Esc','ControlOrMeta+a':'全选'}
+let data,pos=0,timer,follow=true
+function stop(){clearInterval(timer);timer=null;$('play').textContent='回放'}
+function title(o){
+ if(o.field==='contract')return ({accepted:'附件名称已显示',error:'附件被拒',focus:'确认上传入口'})[o.state]||'检查附件'
+ if(o.field==='supplier')return o.state==='accepted'?(o.value>=.94?'供应商已回填':'供应商回填不符'):o.value>.94?'核对供应商':'检查供应商字段'
+ if(o.state==='error')return '校验失败'
+ if(o.state==='accepted')return '失焦校验通过'
+ if(o.loading)return '等待加载'
+ if(o.empty)return '列表为空'
+ if(o.active!=null)return '第 '+(o.active+1)+' 项高亮'
+ if(o.panel)return '列表已展开'
+ if(o.state==='focus')return o.value>=.94?'确认选中值':'确认输入焦点'
+ return '检查字段状态'
+}
+function show(i){
+ const s=data.steps[i];if(!s)return
+ const o=s.obs;pos=i
+ $('slider').value=i;$('count').textContent=(i+1)+' / '+data.steps.length
+ $('shot').src='/frame/'+data.id+'/'+i;$('shot').hidden=false
+ const matches=o.scores.map((v,j)=>v>=.94?j+1:null).filter(Boolean)
+ $('detail').textContent=title(o)+'　·　'+(o.panel?'完整匹配项　'+(matches.join('、')||'无')+'　 /　高亮字形得分　'+(o.active==null?'—':o.scores[o.active].toFixed(3)):'字段字形得分　'+o.value.toFixed(3))
+ for(const [j,el] of [...$('steps').children].entries())el.classList.toggle('on',i===j)
+ const item=$('steps').children[i]
+ if(item){const list=$('steps');list.scrollTop+=item.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-item.offsetHeight)/2}
+}
+function render(d){
+ const fresh=d.id!==data?.id
+ if(fresh){$('heading').textContent=$('cases').querySelector('option[value="'+d.case+'"]').parentElement.label;stop();follow=true;pos=0;$('cases').value=d.case;$('steps').replaceChildren();$('shot').hidden=true;$('detail').textContent='';$('count').textContent=''}
+ const update=fresh||data.steps.length!==d.steps.length
+ data=d
+ $('run').disabled=$('cases').disabled=!d.result
+ $('play').disabled=$('slider').disabled=!d.steps.length
+ $('progress').textContent=d.result?'测试结束':'测试运行中…'
+ const passed=d.expected===d.result
+ $('outcome').className=d.result&&!passed?'bad':''
+ const name=$('cases').querySelector('option[value="'+d.case+'"]').textContent
+ $('outcome').textContent=name+'　 /　'+(d.result?(passed?'符合预期':'未达预期')+'　 ·　实际 '+d.result:'正在采集画面')+'　 ·　预期 '+d.expected
+ if(!update)return
+ $('slider').max=Math.max(0,d.steps.length-1)
+ d.steps.forEach((s,i)=>{
+  if($('steps').children[i])return
+  const el=document.createElement('button');el.className='step'
+  el.innerHTML='<small>'+String(i+1).padStart(2,'0')+'</small><div>'+title(s.obs)+'<small></small></div><time>'+s.seconds+' s</time>'
+  el.querySelector('div small').textContent=s.actions.map(x=>labels[x]||x).join(' · ')||'观察画面'
+  el.onclick=()=>{stop();follow=false;show(i)}
+  $('steps').append(el)
+ })
+ show(follow?d.steps.length-1:pos)
+}
+async function poll(){
+ try{render(await (await fetch('/status')).json())}
+ catch{$('progress').textContent='连接中断，正在重试'}
+ setTimeout(poll,500)
+}
+$('slider').oninput=e=>{stop();follow=false;show(+e.target.value)}
+$('play').onclick=()=>{
+ if(timer){stop();return}
+ follow=false;show(0);$('play').textContent='暂停'
+ timer=setInterval(()=>pos+1<data.steps.length?show(pos+1):stop(),1050)
+}
+$('size').onclick=()=>{$('size').textContent=$('stage').classList.toggle('full')?'局部放大':'完整画面'}
+$('run').onclick=async()=>{
+ stop();$('run').disabled=true
+ try{let r=await fetch('/run/'+$('cases').value,{method:'POST'});if(!r.ok)throw Error();render(await(await fetch('/status')).json())}
+ catch{$('outcome').textContent='启动失败，请稍后重试'}
+}
+poll()
+</script></html>

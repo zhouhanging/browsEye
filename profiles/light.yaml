@@ -1,0 +1,12 @@
+font: 18px sans-serif
+focus: '#3659da'
+idle: '#94a3b8'
+panel: '#64748b'
+active: '#cde5ff'
+error: '#d32f2f'
+empty: '#995500'
+accepted: '#16804a'
+threshold: 0.94
+quietMs: 300
+blurMs: 500
+loading: '#ea580c'

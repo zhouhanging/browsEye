@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8"><title>Naive UI · 公司选择</title>
+<style>
+body {font:14px sans-serif;color:#333639;background:#edf1f5}
+main {width:min(72vw,380px);margin:16vh auto}
+button:focus{outline:2px solid #18a058}
+</style>
+<main id="app">
+<p>选择公司</p><p>所属公司</p>
+<n-select ref="select" v-model:value="company" filterable remote
+ :options="options" :loading="busy" placeholder="请输入公司"
+ @search="search" @blur="verify">
+ <template #empty>{{busy?'正在加载':'暂无数据'}}</template>
+</n-select>
+<p>{{message}}</p>
+<button v-if="child" @click="confirm" style="font:inherit;color:inherit;padding:6px 14px;border:none;background:white">确认回填</button>
+</main>
+<script src="node_modules/vue/dist/vue.global.prod.js"></script>
+<script src="node_modules/naive-ui/dist/index.prod.js"></script>
+<script>
+const mode=new URLSearchParams(location.search).get('case')
+Vue.createApp({
+ data:()=>({child:new URLSearchParams(location.search).has('child'),busy:false,company:null,options:[],message:''}),
+ mounted(){this.$nextTick(()=>this.$refs.select.focus())},
+ methods:{
+  confirm(){
+   if(this.company===null)return
+   if(mode!=='popup-cancel')window.opener.postMessage(this.options.find(o=>o.value===this.company).label,'*')
+   window.close()
+  },
+  search(q){
+   if(!q)return
+   this.busy=true
+   clearTimeout(this.timer)
+   this.timer=setTimeout(()=>{
+    const target='杭州研发中心'
+    let names=[target+'一部',target+'二部',target]
+    if(mode==='duplicate')names.push(target)
+    if(mode==='empty'||(mode==='retry'&&q===target))names=[]
+    this.options=names.map((label,value)=>({label,value})).filter(o=>o.label.includes(q))
+    if(mode==='first')this.options.reverse()
+    this.busy=false
+   },mode==='slow'?1600:180)
+  },
+  verify(){
+   setTimeout(()=>{
+    this.message=mode==='reject'?'校验失败':this.company===2?'校验通过':''
+   },160)
+  }
+ }
+}).use(naive).mount('#app')
+</script>

@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/element-plus/dist/index.css">
+<style>
+body {font:14px sans-serif;color:#606266}
+main {width:min(72vw,380px);margin:16vh auto}
+</style>
+<main id="app">
+<p>选择公司</p>
+<p>所属公司</p>
+<el-select ref="select" v-model="company" filterable remote :remote-method="search" :loading="busy"
+ loading-text="正在加载" no-data-text="暂无数据" placeholder="请输入公司" @blur="verify">
+<el-option v-for="(label,i) in options" :key="i" :value="i" :label="label"></el-option>
+</el-select>
+<p>{{message}}</p>
+</main>
+<script src="node_modules/vue/dist/vue.global.prod.js"></script>
+<script src="node_modules/element-plus/dist/index.full.min.js"></script>
+<script>
+const mode=new URLSearchParams(location.search).get('case')
+Vue.createApp({
+ data:()=>({busy:false,company:null,options:[],message:''}),
+ mounted(){this.$nextTick(()=>this.$refs.select.focus())},
+ methods:{
+  search(q){
+   if(!q)return
+   this.busy=true
+   setTimeout(()=>{
+    const target='杭州研发中心'
+    this.options=[target+'一部',target+'二部',target].filter(s=>s.includes(q))
+    if(mode==='duplicate')this.options.push(target)
+    if(mode==='empty')this.options=[]
+    this.busy=false
+   },mode==='slow'?1400:160)
+  },
+  verify(){
+   setTimeout(()=>{
+    this.message=mode==='reject'?'校验失败':this.company===2?'校验通过':''
+   },160)
+  }
+ }
+}).use(ElementPlus).mount('#app')
+</script>

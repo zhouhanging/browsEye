@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>申请单 · browsEye</title>
+<style>
+body{font:14px sans-serif;background:#edf1f5;color:#333639}
+main{width:min(72vw,380px);margin:12vh auto}
+button{display:block;width:100%;text-align:left;font:inherit;color:inherit;padding:9px 12px;background:white;border:2px solid #e0e0e6;border-radius:6px;outline:none}
+button:focus{border-color:#18a058}
+button.done{border-color:#16804a}
+button.bad{border-color:#d32f2f}
+</style>
+<main>
+<p>采购申请</p>
+<p>供应商</p><button id="supplier" autofocus>选择供应商</button>
+<p>合同附件</p><button id="upload">添加附件</button>
+<input id="file" type="file" hidden>
+<p id="note"></p>
+</main>
+<script>
+const mode=new URLSearchParams(location.search).get('case')
+const supplier=document.getElementById('supplier'), upload=document.getElementById('upload')
+const file=document.getElementById('file'), note=document.getElementById('note')
+let popup
+supplier.onclick=()=>{
+ popup=window.open('index.html?child=1&case='+encodeURIComponent(mode),'_blank')
+}
+window.addEventListener('message',e=>{
+ if(e.source!==popup||typeof e.data!=='string')return
+ supplier.textContent=mode==='wrong-return'?'杭州销售中心':e.data
+ supplier.className='done'
+})
+upload.onclick=()=>{if(mode!=='no-chooser')file.click()}
+file.onchange=async()=>{
+ const selected=file.files[0]
+ if(!selected)return
+ upload.textContent=selected.name
+ note.textContent='上传中'
+ const valid=(await selected.text())==='browsEye test contract\n'&&mode!=='upload-reject'
+ setTimeout(()=>{
+  upload.className=valid?'done':'bad'
+  note.textContent=mode==='no-receipt'?'等待结果':valid?'上传成功':'上传失败'
+ },200)
+}
+</script>

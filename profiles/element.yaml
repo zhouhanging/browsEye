@@ -1,0 +1,19 @@
+extends: light
+font: 14px sans-serif
+foreground: '#606266'
+focus: '#409eff'
+idle: '#dcdfe6'
+panel: '#e4e7ed'
+active: '#f5f7fa'
+quietMs: 450
+blurMs: 600
+status:
+  accepted: 校验通过
+  error: 校验失败
+  loading: 正在加载
+  empty: 暂无数据
+textLevel: 98
+messageStyle:
+  font: 12px sans-serif
+  foreground: '#909399'
+  textLevel: 147

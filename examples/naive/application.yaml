@@ -1,0 +1,34 @@
+schemaVersion: "0.1"
+form: application
+version: "1.0"
+url: application-demo
+pageMarker: 采购申请
+profile: naive
+initialFocus: 供应商
+defaults:
+  timeoutMs: 20000
+  maxRetries: 0
+  onFailure: stop
+fields:
+  - id: supplier
+    label: 供应商
+    skill: WindowSelect
+    actionLabel: 选择供应商
+    childMarker: 选择公司
+    childLabel: 所属公司
+    confirmLabel: 确认回填
+    value: $employee.company
+    focus: verifyCurrent
+    match: exact
+    maxSteps: 12
+  - id: contract
+    label: 合同附件
+    skill: FileUpload
+    actionLabel: 添加附件
+    successMarker: 上传成功
+    value: $attachment
+    dependsOn: [supplier]
+    focus: verifyCurrent
+finish:
+  recheck: [supplier, contract]
+  submit: false

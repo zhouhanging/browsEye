@@ -1,0 +1,13 @@
+extends: element
+focus: '#18a058'
+idle: '#e0e0e6'
+foreground: '#333639'
+textLevel: 54
+active: '#f3f3f5'
+panel: '#ffffff'
+closedFocus: '#36ad6a'
+openKey: ArrowDown
+messageStyle:
+  font: 14px sans-serif
+  foreground: '#333639'
+  textLevel: 54

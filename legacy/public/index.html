@@ -1,0 +1,63 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>browsEye · 浏览器控制台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10151d;color:#edf2fa;font:14px/1.6 system-ui}main{max-width:1560px;margin:auto;padding:2vw}
+header,form,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{margin-bottom:20px;justify-content:space-between}b{font-size:24px;letter-spacing:-1px}b span,#state{color:#73e1bf}
+section{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px}
+article,aside{background:#19212e;border:1px solid #303947;border-radius:16px;padding:16px}
+input,button,textarea{border:1px solid #394558;border-radius:8px;font:inherit;padding:9px 12px;background:#101722;color:inherit;min-width:0}
+input{flex:1}button{cursor:pointer;background:#273348}button:hover{border-color:#73e1bf}button:disabled{opacity:.5;cursor:wait}
+.primary{background:#79e5c5;color:#10261f;font-weight:700}img{display:block;width:100%;aspect-ratio:1200/780;cursor:crosshair;margin:14px 0;border-radius:8px;background:#111925}
+textarea,aside button{width:100%;margin:6px 0}p,small{color:#acbbce}h2{font-size:17px;margin:0 0 12px}hr{border:0;border-top:1px solid #394558;margin:22px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#91eccf}#error{color:#ffa9a0;overflow-wrap:anywhere}
+@media(max-width:900px){section{grid-template-columns:1fr}}
+</style>
+<main><header><b>brows<span>Eye</span></b><span id=state>正在连接</span></header>
+<section><article>
+<form id=go><input id=url aria-label="网址" placeholder="输入网址"><button class=primary>打开</button><button type=button id=view>刷新画面</button><button type=button id=reset>练习页</button></form>
+<img id=screen alt="浏览器截图，点击画面即可操作">
+<form id=type><input id=words placeholder="先点击画面中的输入框，再在这里输入文字" required><button>输入</button></form>
+<nav style="margin-top:10px"><button data-key="ControlOrMeta+a">全选</button><button data-key="Backspace">退格</button><button data-key="Enter">回车</button><button data-key="Tab">Tab</button><button data-key="Escape">Esc</button><button data-dy="-520">↑ 上滚</button><button data-dy="520">↓ 下滚</button></nav>
+</article><aside><h2>AI 操作助手</h2>
+<textarea id=goal rows=4 placeholder="例如，输入小周并点击问好"></textarea>
+<small>识别时会将当前截图和任务发送至配置的模型服务。请避开敏感内容。</small>
+<button id=plan class=primary>识别下一步</button>
+<pre id=proposal></pre><button hidden id=approve>确认执行这一步</button>
+<div id=error role=alert></div><hr><h2>操作记录</h2><div id=log></div></aside></section></main>
+<script>
+const $=id=>document.getElementById(id)
+let busy=false,id
+async function send(op,data={}){
+ if(busy)return
+ busy=true
+ $('state').textContent='处理中…'
+ $('error').textContent=$('proposal').textContent=''
+ $('approve').hidden=true
+ document.querySelectorAll('button').forEach(b=>b.disabled=true)
+ try{
+  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...data})})
+  const d=await r.json()
+  if(d.error)throw Error(d.error)
+  $('screen').src=d.image
+  await $('screen').decode()
+  $('url').value=d.url==='about:blank'?'':d.url
+  if(d.action){
+    id=d.id
+    $('proposal').textContent=d.reason+'\n'+JSON.stringify(d.action,null,2)
+    $('approve').hidden=d.action.type==='done'
+  }
+  if(op==='act'&&data.action.type==='type')$('words').value=''
+  const line=document.createElement('p')
+  line.textContent=new Date().toLocaleTimeString()+'　'+({go:'打开网页',reset:'载入练习页',view:'刷新画面',plan:'识别完成',approve:'已执行建议',act:({click:'点击',type:'输入文字',key:'按键',scroll:'滚动'})[data.action?.type]})[op]
+  $('log').prepend(line)
+  if($('log').children.length>8)$('log').lastChild.remove()
+ }catch(e){$('error').textContent=e.message}
+ finally{busy=false;$('state').textContent=$('error').textContent?'操作失败':'●　就绪　 /　1200 × 780';document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+const act=action=>send('act',{action})
+$('go').onsubmit=e=>{e.preventDefault();let url=$('url').value.trim();if(url)send('go',{url:/^https?:/i.test(url)?url:'https://'+url})}
+$('type').onsubmit=e=>{e.preventDefault();act({type:'type',text:$('words').value})}
+$('screen').onclick=e=>{const r=e.target.getBoundingClientRect();act({type:'click',x:Math.floor((e.clientX-r.left)*1200/r.width),y:Math.floor((e.clientY-r.top)*780/r.height)})}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>act(b.dataset.key?{type:'key',key:b.dataset.key}:{type:'scroll',dy:Number(b.dataset.dy)}))
+for(const op of ['reset','view','plan','approve'])$(op).onclick=()=>send(op,{goal:$('goal').value,id})
+send('view')
+</script></html>

@@ -1,0 +1,10 @@
+extends: light
+focus: '#b49aff'
+idle: '#888899'
+panel: '#aaaaaa'
+active: '#473674'
+error: '#ff7777'
+empty: '#ffd575'
+accepted: '#58df98'
+dark: true
+font: 20px sans-serif

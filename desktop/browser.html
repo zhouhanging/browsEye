@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
+<title>browsEye · 虚拟浏览器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#173641;background:#f4f8fa}
+nav,form,.brand,button{display:flex;align-items:center}
+nav{height:64px;background:white;border-bottom:1px solid #dfe8eb;padding:0 18px;gap:6px}
+strong{font-size:19px;letter-spacing:-.8px;margin-right:14px}span{color:#00836d}
+button,input{font:inherit;border:0;background:transparent;color:inherit;outline:none}
+button{cursor:pointer;height:36px;justify-content:center;gap:7px;padding:0 10px;border-radius:9px;white-space:nowrap}
+button:disabled{opacity:.3;cursor:default}button:hover:not(:disabled),button:focus-visible{background:#e6efef}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+form{flex:1;background:#f1f5f7;border:1px solid transparent;border-radius:12px;gap:8px;padding:0 4px 0 13px;margin:0 8px}
+form:focus-within{border-color:#299b85;box-shadow:0 0 0 3px #00977912}
+input{min-width:0;flex:1;height:38px}input::placeholder{color:#82939b}form svg{color:#617783}
+#lab{color:#006b59;background:#e5f5f0}#address:invalid{color:#b43e30}
+main{min-height:calc(100vh - 64px);display:grid;place-items:center;background:radial-gradient(ellipse at 50% 37%,#fff 0%,#f5f9fb 57%,#edf4f6)}
+article{width:min(660px,84vw);text-align:center;transform:translateY(-6vh)}
+.brand{justify-content:center;gap:14px;font-size:47px;font-weight:720;letter-spacing:-2px}
+.brand svg{height:48px;width:48px;color:#00836d}
+p{color:#63808b;line-height:1.65;margin:8px 0 32px}
+#start{border-radius:17px;padding:7px 8px 7px 21px;background:white;border-color:#d7e4e7;box-shadow:0 12px 35px #25484e10;font-size:16px;text-align:left}
+#start:focus-within{border-color:#49ab98}
+#start button{background:#007d69;color:white;height:44px;padding:0 22px;border-radius:12px}
+#start button:hover{background:#006551}#start button svg{color:white}
+#resume{margin:18px auto;color:#007763;max-width:95%;overflow:hidden}
+#notice{color:#b74739;font-size:13px;max-width:190px}
+[hidden]{display:none!important}#bar{position:fixed;top:61px;height:3px;background:#009b80;width:34%;animation:load 1s infinite ease-in-out}
+@keyframes load{from{left:-34%}to{left:100%}}
+</style>
+<nav><strong>brows<span>Eye</span></strong>
+<button id=back title="后退" disabled><svg><path d="M16 9H2m6-6L2 9l6 6"/></svg></button>
+<button id=forward title="前进" disabled><svg><path d="M2 9h14M10 3l6 6-6 6"/></svg></button>
+<button id=reload title="刷新" disabled><svg><path d="M15 8a6 6 0 1 0-1 5M15 3v5h-5"/></svg></button>
+<button id=home title="首页"><svg><path d="M1 8l8-6 8 6M3 7v9h4v-5h4v5h4V7"/></svg></button>
+<form id=locationForm><svg><circle cx="9" cy="9" r="7"/><ellipse cx="9" cy="9" rx="3" ry="7"/><path d="M2 9h14"/></svg><input aria-label="地址栏" id=address placeholder="输入网址后回车" autocomplete=off spellcheck=false><button title="前往"><svg><path d="M2 9h14M10 3l6 6-6 6"/></svg></button></form>
+<div id=notice hidden></div>
+<button id=lab><svg><path d="M2 4h14v10H2zM5 7l2 2-2 2m5 0h3"/></svg><b id=mode>测试台</b></button></nav>
+<div id=bar hidden></div>
+<main><article>
+<div class=brand><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="4"/></svg><div>brows<span>Eye</span></div></div>
+<p id=hint>虚拟浏览器 · 在独立会话中打开网页</p>
+<form id=start><input id=url placeholder="输入网址，例如 https://example.com" aria-label="打开网页" autocomplete=off spellcheck=false autofocus required><button>打开 <svg><path d="M2 9h14M10 3l6 6-6 6"/></svg></button></form>
+<button id=resume hidden>返回上次浏览的网页</button>
+</article></main>
+<script src="browser.js"></script></html>

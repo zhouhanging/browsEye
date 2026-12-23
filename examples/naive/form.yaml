@@ -1,0 +1,23 @@
+schemaVersion: "0.1"
+form: company_demo
+version: "1.0"
+url: naive-demo
+pageMarker: 选择公司
+profile: naive
+initialFocus: 所属公司
+defaults:
+  timeoutMs: 12000
+  maxRetries: 1
+  onFailure: stop
+fields:
+  - id: company
+    label: 所属公司
+    skill: RemoteSelect
+    value: $employee.company
+    focus: verifyCurrent
+    searchTerms: [$employee.company, $employee.keyword]
+    match: exact
+    maxSteps: 12
+finish:
+  recheck: [company]
+  submit: false

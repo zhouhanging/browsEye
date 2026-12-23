@@ -1,0 +1,12 @@
+<meta charset=utf-8><title>操作练习</title>
+<style>
+body{margin:0;background:#eff3fb;color:#182846;font:22px system-ui;display:grid;place-items:center;height:100vh}
+main{background:white;border-radius:28px;padding:56px;width:640px;box-shadow:0 18px 60px #263c6c10}
+small{color:#5368ce;font-weight:700;letter-spacing:3px}
+input,button{font:inherit;border-radius:12px;padding:18px;border:1px solid #ccd3e5}
+input{width:480px}button{background:#354fc6;color:white;width:140px}
+</style>
+<main><small>BROWSEYE　/　练习页</small><h1>试试控制这个页面</h1>
+<p>在下方输入你的名字，然后点击「问好」。</p>
+<form><input placeholder="你的名字" required> <button>问好</button></form>
+<script>document.querySelector('form').onsubmit=e=>{e.preventDefault();document.querySelector('h1').textContent='你好，'+document.querySelector('input').value+'！'}</script></main>
