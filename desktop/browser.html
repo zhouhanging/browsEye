@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset=utf-8>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
-<title>browsEye · 虚拟浏览器</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' 'self'; script-src 'self'; img-src 'self' data:">
+<link rel="stylesheet" href="remote-view.css"><title>browsEye · 虚拟浏览器</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#173641;background:#f4f8fa}
 nav,form,.brand,button{display:flex;align-items:center}
@@ -27,7 +27,16 @@ p{color:#63808b;line-height:1.65;margin:8px 0 32px}
 #notice{color:#b74739;font-size:13px;max-width:190px}
 [hidden]{display:none!important}#bar{position:fixed;top:61px;height:3px;background:#009b80;width:34%;animation:load 1s infinite ease-in-out}
 @keyframes load{from{left:-34%}to{left:100%}}
-</style>
+aside{position:fixed;right:0;top:64px;bottom:0;width:320px;background:white;border-left:1px solid #dbe4ea;padding:20px;overflow:auto}
+aside h2{margin:0 0 8px;font-size:19px}aside label{display:block;font-size:13px;margin:12px 0;color:#536a77}
+aside input,select{box-sizing:border-box;font:14px system-ui;color:#193640;background:#f7fafb;border:1px solid #d8e1e5;border-radius:8px;width:100%;padding:9px;margin-top:5px}
+aside input:focus,aside select:focus{outline:2px solid #4caf98}
+aside small{color:#647987;line-height:1.65}aside button{background:#edf4f4;flex:1}
+#execute{color:white;background:#007d69}#cancel{background:#fff0e9;color:#aa3423;width:100%}
+#events{padding:0;list-style:none}#events li{border-bottom:1px solid #eff3f5;padding:8px 0;color:#425a69;font-size:13px}
+#status{font-weight:600;margin:18px 0 6px;color:#007965}
+#demo{margin:18px auto;color:#007763}
+aside.compact{padding:12px}aside.compact #buttons{flex-wrap:wrap}aside.compact #decision{padding:8px}#half[aria-pressed=true]{color:#007965;background:#e3f7ef}</style>
 <nav><strong>brows<span>Eye</span></strong>
 <button id=back title="后退" disabled><svg><path d="M16 9H2m6-6L2 9l6 6"/></svg></button>
 <button id=forward title="前进" disabled><svg><path d="M2 9h14M10 3l6 6-6 6"/></svg></button>
@@ -35,12 +44,33 @@ p{color:#63808b;line-height:1.65;margin:8px 0 32px}
 <button id=home title="首页"><svg><path d="M1 8l8-6 8 6M3 7v9h4v-5h4v5h4V7"/></svg></button>
 <form id=locationForm><svg><circle cx="9" cy="9" r="7"/><ellipse cx="9" cy="9" rx="3" ry="7"/><path d="M2 9h14"/></svg><input aria-label="地址栏" id=address placeholder="输入网址后回车" autocomplete=off spellcheck=false><button title="前往"><svg><path d="M2 9h14M10 3l6 6-6 6"/></svg></button></form>
 <div id=notice hidden></div>
-<button id=lab><svg><path d="M2 4h14v10H2zM5 7l2 2-2 2m5 0h3"/></svg><b id=mode>测试台</b></button></nav>
+<button id=half hidden title="切换 2K 半缩放视图">100%</button><button id=inspect hidden>当前页识图</button><button id=lab><svg><path d="M2 4h14v10H2zM5 7l2 2-2 2m5 0h3"/></svg><b id=mode>测试台</b></button></nav>
 <div id=bar hidden></div>
 <main><article>
 <div class=brand><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="4"/></svg><div>brows<span>Eye</span></div></div>
 <p id=hint>虚拟浏览器 · 在独立会话中打开网页</p>
 <form id=start><input id=url placeholder="输入网址，例如 https://example.com" aria-label="打开网页" autocomplete=off spellcheck=false autofocus required><button>打开 <svg><path d="M2 9h14M10 3l6 6-6 6"/></svg></button></form>
-<button id=resume hidden>返回上次浏览的网页</button>
+<button id=purchase>采购申请 · 远程搜索演示</button><div style="display:flex;justify-content:center;gap:12px"><button id=bank>传统银行柜面</button><button id=order>设备订单 · 明细表</button><button id=contract>服务合同</button><button id=stock>物料领用</button></div><button id=basic style="margin:16px auto;background:#007d69;color:white">打开合同基本信息 · 整页识别</button><button id=demo>在浏览器中体验 Naive UI 识图 →</button><button id=resume hidden>返回上次浏览的网页</button>
 </article></main>
-<script src="browser.js"></script></html>
+<aside id=vision hidden>
+<h2>当前页识图</h2>
+<section id=remote hidden>
+<small>原生视觉 · 虚拟鼠标</small>
+<select id=scenario aria-label="选择测试字段"></select><p id=goal></p>
+<button id=runRemote>开始鼠标选择</button>
+<div id=decision hidden></div>
+</section><div id=legacy>
+<small>填写字段标签，点击「定位文字」持续查找。旧版填写需先聚焦控件。</small>
+<div id=single><label>界面风格<select id=profile><option value=naive>Naive UI</option><option value=element>Element Plus</option><option value=light>浅色示例</option><option value=dark>深色示例</option></select></label>
+<label>控件类型<select id=skill><option value=RemoteSelect>远程搜索单选</option><option value=TextInput>文本输入</option></select></label>
+<label>字段标签<input id=label maxlength=60 value="所属公司"></label>
+<label>目标值<input id=target maxlength=60 value="杭州研发中心"></label>
+</div><p id=summary hidden>合同基本信息 · 10 个字段<br>按标签定位，使用演示数据填写。请从空白表单开始。不会保存或提交。</p><small>“只识别”不输入内容。“执行填写”将替换字段内容，可能触发回车和失焦校验。请先核对页面。</small>
+<div id=buttons style="display:flex;gap:8px;margin-top:12px"><button id=watch>定位文字</button><button id=observe>只识别</button><button id=execute>执行填写</button></div>
+</div><button id=cancel hidden>停止执行 · Esc</button>
+<div id=status role=status>等待识别</div>
+<small id=render hidden style="display:block;margin-bottom:6px"></small>
+<small id=suggestion></small>
+<ol id=events></ol>
+</aside>
+<script src="remote-view.js"></script><script src="browser.js"></script></html>

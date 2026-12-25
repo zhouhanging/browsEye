@@ -56,7 +56,11 @@ def changed(a, b):
     if a is None or a.shape != b.shape:
         return True
     diff = cv.cvtColor(cv.absdiff(a, b), cv.COLOR_RGB2GRAY)
-    return cv.countNonZero(cv.threshold(diff, 15, 255, cv.THRESH_BINARY)[1]) > 10
+    changed_pixels = cv.threshold(diff, 15, 255, cv.THRESH_BINARY)[1]
+    _, _, width, height = cv.boundingRect(changed_pixels)
+    if width <= 3 and 10 <= height <= 60:
+        return False
+    return cv.countNonZero(changed_pixels) > 10
 
 
 def rows(binary):
@@ -107,6 +111,13 @@ class Vision:
                 content = ink(
                     frame[y + 4 : y + h - 4, x + 4 : x + w - 4], self.dark, self.text
                 )
+                if state == "focus" and h >= 60:
+                    # A blinking insertion caret is taller than the surrounding glyphs.
+                    tall = np.flatnonzero(
+                        np.count_nonzero(content, axis=0) > content.shape[0] * 0.62
+                    )
+                    if 0 < len(tall) <= 3 and tall[-1] - tall[0] <= 2:
+                        content[:, tall] = 0
                 candidates.append(
                     (
                         "focus" if state == "closedFocus" else state,

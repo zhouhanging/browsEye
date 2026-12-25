@@ -1,0 +1,14 @@
+{
+  "contract": [
+    {"label":"签约单位","query":"杭州云海","target":"杭州云海科技有限公司"},
+    {"label":"合同经办人","query":"李明","target":"李明 · 产品部 · 1397"}
+  ],
+  "stock": [
+    {"label":"领用物料","query":"服务器","target":"服务器 · 标准型 S1 Pro"},
+    {"label":"采购复核人","query":"王晨","target":"王晨 · 研发部 · 1021","expected":"VALIDATION_FAILED"}
+  ],
+  "purchase": [
+    {"label":"预算项目","query":"云平台","target":"P2603 · 云平台扩容二期"},
+    {"label":"供应商","query":"停用","target":"杭州云海科技有限公司（停用）","expected":"VALIDATION_FAILED"}
+  ]
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>柜面业务模拟系统 · 回单补打登记</title>
+<style>
+*{box-sizing:border-box}body,input,select,button,textarea{font:16px SimSun,"Songti SC",serif;color:#111}
+body{min-width:930px;margin:0;background:#b4becb}header{padding:12px 20px;background:linear-gradient(90deg,#072c65,#2766ac);color:white;font:bold 21px sans-serif}
+header small{font:14px monospace;float:right;padding:5px}nav,.status{padding:8px 18px;background:#d4d0c8;border:2px outset #eee}
+main{margin:12px;display:grid;grid-template-columns:204px 1fr;gap:10px}
+aside,article{background:#e8e8e8;border:2px outset #fff}
+h2{margin:0;color:white;background:#315985;padding:6px 10px;font:bold 16px sans-serif}
+aside ul{margin:10px 0;padding:0 8px;list-style:none}aside li{padding:8px 4px;border-bottom:1px dotted #aaa}
+li.on{background:#154f94;color:white}li.sub{padding-left:24px}
+form{padding:12px}fieldset{border:2px groove white;margin:4px 0 12px;padding:9px}legend{color:#003679;font-weight:bold}
+table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #929fac;padding:6px 8px}
+th{text-align:right;background:#dfe6ef;width:16%;font-weight:400}td{background:#f0f0f0}
+input,select,textarea{width:100%;background:white;border:2px inset #ccc;border-radius:0;height:29px;padding:2px 5px;vertical-align:middle}
+input:focus,textarea:focus,select:focus{outline:none;border:2px solid #1045ad;background:#fffbd3}
+textarea{height:54px;resize:none}input[readonly]{background:#ddd;color:#555}
+button{background:#d4d0c8;border:2px outset white;padding:5px 22px;margin-left:9px}button:active{border-style:inset}
+.actions{display:flex;align-items:center;justify-content:flex-end;margin:12px 0 0}
+output{margin-right:auto;color:#111}.list td{text-align:center;background:white}.list thead td{background:#cfdaeb}
+.status{font-size:14px;color:#143865}strong{color:#962525}footer{margin:14px}
+</style>
+<header><small>TRAINING / OFFLINE　|　V3.6</small>▣　综合柜面业务模拟系统</header>
+<nav>系统管理(S)　　公共业务(P)　　对公业务(C)　　凭证管理(V)　　查询统计(Q)　　帮助(H)</nav>
+<main><aside><h2>业务功能树</h2><ul><li>－ 凭证管理</li><li class="sub">回单查询</li><li class="sub on">回单补打登记</li><li class="sub">凭证归档</li><li>＋ 柜员管理</li><li>＋ 日终处理</li></ul></aside>
+<article><h2>5302　回单补打登记　／　教学环境</h2>
+<form id="ticket" autocomplete="off">
+<fieldset><legend>一、客户资料</legend>
+<table>
+<tr><th>客户编号</th><td><input required name="code"></td><th>单位名称</th><td><input required name="company"></td></tr>
+<tr><th>经办姓名</th><td><input required name="agent"></td><th>受理机构</th><td><input required name="branch"></td></tr>
+<tr><th>客户类型</th><td><select><option>对公客户</option><option>个人客户</option></select></td><th>业务渠道</th><td><input readonly value="柜面受理"></td></tr>
+</table></fieldset>
+<fieldset><legend>二、凭证清单</legend>
+<table class="list"><thead><tr><td>序号</td><td>凭证编号</td><td>凭证类别</td><td>业务日期</td><td>状态</td></tr></thead>
+<tbody><tr><td>01</td><td>DEMO-0027</td><td>电子回单</td><td>2026-12-18</td><td>可补打</td></tr>
+<tr><td>02</td><td>DEMO-0028</td><td>电子回单</td><td>2026-12-19</td><td>可补打</td></tr></tbody></table></fieldset>
+<fieldset><legend>三、补打信息</legend>
+<table>
+<tr><th>登记编号</th><td><input required name="serial"></td><th>补打份数</th><td><input required name="copies" inputmode="numeric"></td></tr>
+<tr><th>补打原因</th><td colspan="3"><textarea required name="reason"></textarea></td></tr>
+</table></fieldset>
+<div class="actions"><output id="notice" role="status">等待录入</output><button type="reset">清空</button><button type="submit">检查录入</button></div>
+</form></article></main>
+<footer class="status">模拟网点　0099　│　柜员　TEST01　│　<strong>仅限本地演示，不打印、不联网</strong></footer>
+<script>
+const form=document.getElementById('ticket'),notice=document.getElementById('notice')
+form.oninput=()=>notice.textContent='正在录入'
+form.onreset=()=>notice.textContent='等待录入'
+form.onsubmit=e=>{
+ e.preventDefault()
+ const values=new FormData(form)
+ notice.textContent=!/^[1-3]$/.test(values.get('copies'))?'份数应为一至三份':
+   Array.from(values.values()).every(v=>v.trim())?'录入检查通过':'资料不完整'
+}
+</script></html>

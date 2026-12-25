@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>采购申请 · 澄川采购工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172d44;font:14px system-ui}header{background:#132942;color:white}
+.bar,main{width:min(1160px,94%);margin:auto}.bar,.row,footer,h2{display:flex;align-items:center;gap:12px}
+.bar{height:56px}.bar b{font-size:17px;letter-spacing:1px}.bar span{color:#bbccdd}.push{margin-left:auto}
+.logo{background:#22b79e;border-radius:8px;padding:5px;display:flex}
+.row{margin:20px 0 16px}h1{font-size:24px;margin:0}section,footer{background:white;border:1px solid #dfe6ef;border-radius:12px;padding:17px 22px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 14px}h2 b{color:#007d72;background:#e3f6f2;padding:3px 7px;border-radius:6px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px}.wide{grid-column:span 2}.all{grid-column:1/-1}
+.field{min-width:0}.label{display:block;margin-bottom:6px;color:#34465c;font-weight:500}.required:after{content:' *';color:#d44848}
+small{color:#65778c;font-size:12px;font-weight:400}em{color:#087c71;font-style:normal;font-size:12px;margin-left:8px}
+.error{color:#c93737;margin-top:4px}.n-input-number,.n-date-picker{width:100%}
+footer{flex-wrap:wrap}strong{font-size:22px;color:#00796e}footer small{margin-right:6px}
+@media(max-width:940px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:610px){.grid{grid-template-columns:minmax(0,1fr)}.wide{grid-column:auto}.bar span,.row small{display:none}h1{font-size:20px}section{padding:15px}.row{flex-wrap:wrap}}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #e4eaf1}
+th,td:first-child{font:500 14px system-ui;color:#34465c}
+th{background:#eef4f9}td small{display:block;margin-top:3px}
+td:last-child,th:last-child{text-align:right}td:last-child{font-variant-numeric:tabular-nums}
+.order-summary{display:flex;align-items:center;gap:18px;margin-top:16px;color:#34465c;font:500 14px system-ui}
+.order-summary output{font:400 14px system-ui;color:#333639;background:#e0f5ef;border-radius:6px;padding:6px 12px}
+</style></head>
+<body><div id="app"><n-config-provider :locale="zh" :date-locale="dates" :theme-overrides="{common:{primaryColor:'#007e73',primaryColorHover:'#13988a',primaryColorPressed:'#00665c',borderRadius:'6px'}}">
+<header><div class="bar"><i class="logo"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></i><b>澄川采购</b><span> /　 申请管理</span><span class="push">华东研发中心　 ·　 林晓</span></div></header>
+<main><div class="row"><h1>{{heading}}</h1><n-tag round :bordered="false" type="info">草稿</n-tag><small>{{number}}</small>
+<small class="push">模拟慢速查询</small><n-switch v-model:value="slow" aria-label="模拟慢速查询"></n-switch></div>
+<section v-for="(group,i) in groups" :key="group.title">
+<h2><b>0{{i+1}}</b>{{group.title}}<small class="push">{{group.note}}</small></h2>
+<div class="grid">
+<div v-for="f in group.fields" :key="f.id" class="field" :class="f.span">
+<div class="label"><span :class="{required:f.req}">{{f.name}}</span><em v-if="f.remote">远程{{f.multi?'多选':'搜索'}}</em></div>
+<n-select v-if="f.remote" :key="version" v-model:value="form[f.id]" filterable remote clearable
+ :multiple="!!f.multi" :options="queries[f.id] ? results[f.id] : options(f)" :loading="!!busy[f.id]" :placeholder="f.hint"
+ @search="search(f,$event)" @update:value="retain(f,$event)" @blur="form[f.id] && check(f)" :status="errors[f.id]?'error':undefined">
+ <template #empty>{{busy[f.id]?'正在查询…':failed[f.id]?'查询失败，请重新输入':queries[f.id]?'没有匹配结果':'请输入关键词'}}</template>
+</n-select>
+<n-select v-else-if="f.list" v-model:value="form[f.id]" :options="f.list.map(label=>({label,value:label}))" clearable></n-select>
+<n-cascader v-else-if="f.tree" v-model:value="form[f.id]" :options="f.tree" clearable show-path></n-cascader>
+<n-date-picker v-else-if="f.date" v-model:value="form[f.id]" clearable></n-date-picker>
+<n-input-number v-else-if="f.num" v-model:value="form[f.id]" :min="f.num" :precision="f.id==='qty'?0:2"></n-input-number>
+<n-radio-group v-else-if="f.radio" v-model:value="form[f.id]"><n-radio-button v-for="v in f.radio" :key="v" :value="v">{{v}}</n-radio-button></n-radio-group>
+<n-checkbox-group v-else-if="f.check" v-model:value="form[f.id]"><n-space><n-checkbox v-for="v in f.check" :key="v" :value="v">{{v}}</n-checkbox></n-space></n-checkbox-group>
+<n-input v-else v-model:value="form[f.id]" :type="f.area?'textarea':'text'" :rows="2" :placeholder="f.hint" clearable></n-input>
+<div v-if="errors[f.id]" class="error">{{errors[f.id]}}</div>
+</div></div></section>
+<section v-if="order">
+<h2><b>02</b>设备采购明细<small class="push">人民币 · 含税价</small></h2>
+<table><thead><tr><th>物料名称</th><th>采购数量</th><th>含税单价</th><th>收货仓库</th><th>行金额（元）</th></tr></thead>
+<tbody><tr v-for="line in lines" :key="line.code">
+<td>{{line.name}}<small>{{line.code}}</small></td>
+<td><n-input :value="line.qty" @update:value="quantity(line,$event)" placeholder="数量" :allow-input="integer"></n-input></td>
+<td><n-input v-model:value="line.price" placeholder="单价" :allow-input="decimal"></n-input></td>
+<td><n-select v-model:value="line.warehouse" :options="warehouses" placeholder="请选择"></n-select></td>
+<td>{{money(cents(line))}}</td>
+</tr></tbody></table>
+<div class="order-summary"><n-button size="small" @click="lines.reverse()">倒序排列</n-button><small>共 {{lines.length}} 项 · {{units}} 件</small>
+<span class="push">订单合计</span><output>{{money(sum)}}</output></div>
+</section>
+<footer><template v-if="number.startsWith('PR')"><small>采购合计（含税）</small><strong>¥ {{total}}</strong></template><span class="push" role="status">{{notice}}</span><n-button @click="reset">重置</n-button><n-button type="primary" @click="validate">{{order?'校验订单':'校验申请'}}</n-button></footer>
+<n-modal v-if="order" v-model:show="review" :mask-closable="false">
+ <section role="alertdialog" aria-label="订单校验失败" style="width:min(500px,90vw);padding:24px;color:#333639;font:400 14px system-ui">
+ <div class="bar" style="width:100%;height:auto"><b style="color:#bc3232">订单校验失败</b><small class="push">{{number}}</small></div>
+ <p>以下内容需要修改</p>
+ <div v-for="e in issues" :key="e.field" style="border-left:3px solid #d34949;padding:5px 14px;margin:10px 0">
+   <div>{{e.field}}</div><div style="margin-top:7px">{{e.reason}}</div>
+ </div>
+ <small>已保留填写内容。修改后请重新校验。</small>
+ <div class="row" style="margin-bottom:0"><n-button type="primary" class="push" @click="review=false">返回修改</n-button></div>
+ </section>
+</n-modal>
+</main></n-config-provider></div>
+<script src="/node_modules/vue/dist/vue.global.prod.js"></script><script src="/node_modules/naive-ui/dist/index.prod.js"></script>
+<script>
+const tree=rows=>Object.entries(rows).map(([label,items])=>({label,value:label,children:items.map(name=>({label:name,value:label+name}))}))
+const purchase=[
+ {title:'申请信息',note:'* 为必填项',fields:[
+ {id:'title',name:'申请标题',req:true,span:'wide',hint:'例如：研发中心云平台扩容设备采购'},
+ {id:'priority',name:'紧急程度',radio:['普通','加急','特急']},
+ {id:'dept',name:'申请部门',req:true,tree:tree({'研发中心':['平台组','基础架构组'],'运营中心':['采购组','交付组']})},
+ {id:'project',name:'预算项目',remote:'project',req:true,hint:'输入云平台或项目编号'},
+ {id:'owner',name:'项目负责人',remote:'staff',req:true,hint:'输入王晨、部门或工号'},
+ {id:'kind',name:'采购类别',list:['设备采购','软件许可','技术服务','办公用品']},
+ {id:'date',name:'期望到货日期',date:true,req:true},
+ {id:'cc',name:'抄送人员',remote:'staff',multi:true,hint:'输入王晨、陈晓或李明'}]},
+ {title:'供应商与采购明细',note:'人民币 · 含税',fields:[
+ {id:'vendor',name:'供应商',req:true,remote:'vendor',span:'wide',hint:'输入杭州、云海或星辰，支持多个关键词'},
+ {id:'pay',name:'付款方式',list:['到货付款','分期支付','月结 30 天','预付 30%']},
+ {id:'item',name:'采购物料',req:true,remote:'item',hint:'输入服务器、交换机或服务'},
+ {id:'qty',name:'数量',num:1,req:true},{id:'price',name:'含税单价（元）',num:0.01,req:true},
+ {id:'buyer',name:'采购经办人',remote:'staff',req:true,hint:'输入采购部或工号'},
+ {id:'invoice',name:'发票类型',list:['增值税专用发票','增值税普通发票','电子普通发票']},
+ {id:'tax',name:'税率',list:['13%','9%','6%','3%','0%']}]},
+ {title:'交付与验收',fields:[
+ {id:'region',name:'收货地区',tree:tree({'浙江省':['杭州市','宁波市'],'江苏省':['苏州市','南京市'],'广东省':['深圳市','广州市']})},
+ {id:'addr',name:'详细地址',span:'wide',hint:'请输入园区、楼栋和房间号'},
+ {id:'receiver',name:'验收人员',multi:true,remote:'staff',hint:'输入姓名或部门，可选多人'},
+ {id:'checks',name:'交付要求',span:'wide',check:['送货上门','安装调试','操作培训','验收报告']},
+ {id:'reason',name:'采购说明',span:'all',area:true,hint:'填写采购背景、使用场景和验收标准'}]}]
+const forms={
+ '/order':{heading:'设备采购订单',number:'PO-2026-0186',groups:[
+ {title:'订单信息',fields:[
+  {id:'name',name:'订单名称',req:true,hint:'输入采购用途'},
+  {id:'owner',name:'采购负责人',req:true,remote:'staff',hint:'姓名、部门或工号'},
+  {id:'date',name:'到货日期',req:true,date:true}]}]},
+ '/contract':{heading:'新建服务合同',number:'CT-2026-0031',groups:[
+  {title:'签约信息',fields:[
+   {id:'name',name:'合同名称',span:'wide',hint:'输入服务合同名称',req:true},
+   {id:'date',name:'签约日期',date:true,req:true},
+   {id:'manager',name:'合同经办人',remote:'staff',req:true,hint:'姓名或工号'},
+   {id:'vendor',name:'签约单位',remote:'vendor',req:true,span:'wide',hint:'输入企业名称'},
+   {id:'term',name:'服务周期',list:['季度','半年','一年']},
+   {id:'project',name:'关联项目',remote:'project',span:'wide',hint:'项目名称或编号'}]},
+  {title:'附加条款',fields:[{id:'memo',name:'交付约定',span:'all',area:true,hint:'输入验收标准'}]}]},
+ '/stock':{heading:'物料领用申请',number:'ST-2026-0085',groups:[
+  {title:'领用明细',fields:[
+   {id:'item',name:'领用物料',remote:'item',span:'wide',req:true,hint:'输入物料名称或型号'},
+   {id:'qty',name:'领用数量',num:1,req:true},
+   {id:'dept',name:'使用部门',list:['运营部','研发部','采购部']},
+   {id:'receiver',name:'领用人员',remote:'staff',req:true,hint:'姓名或工号'},
+   {id:'date',name:'领用日期',date:true}]},
+  {title:'审核信息',fields:[
+   {id:'buyer',name:'采购复核人',remote:'staff',req:true,hint:'须属于采购部'},
+   {id:'reason',name:'领用用途',span:'wide',hint:'输入用途'}]}]}
+}
+const {heading,number,groups}=forms[location.pathname]||{heading:'新建采购申请',number:'PR-2026-0128',groups:purchase}
+document.title=heading+' · 澄川采购工作台'
+const fields=groups.flatMap(g=>g.fields)
+const order=location.pathname==='/order'
+const goods=[['计算服务器','SRV · C3'],['网络交换机','SW · 48P'],['光纤模块','SFP · 10G']]
+if(order&&new URLSearchParams(location.search).get("reverse")==="1")goods.reverse()
+const fresh=()=>({review:false,issues:[],lines:goods.map(([name,code])=>({name,code,qty:'',price:'',warehouse:null})),form:{priority:'普通',qty:1,checks:[],cc:[],receiver:[]},busy:{},failed:{},queries:{},results:{},selected:{},errors:{},notice:''})
+Vue.createApp({
+ data:()=>({ ...fresh(),order,warehouses:['杭州仓','上海仓','深圳仓'].map(label=>({label,value:label})),zh:naive.zhCN,dates:naive.dateZhCN,heading,number,groups,slow:false,version:0,seq:{}}),
+ computed:{
+ units(){return this.lines.reduce((n,v)=>n+Number(v.qty),0)},
+ sum(){return this.lines.reduce((n,v)=>n+this.cents(v),0)},
+ total(){return ((this.form.price||0)*(this.form.qty||0)).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}},
+ watch:{lines:{deep:true,handler(){this.notice=''}},form:{deep:true,handler(now){this.notice='';for(const f of fields)if(this.errors[f.id])this.check(f)}}},
+ methods:{
+ quantity(line,value){
+   line.qty=value
+   if(line.code==='SRV · C3'&&Number(value)>10){
+     this.issues=[{field:line.name+' · 采购数量',reason:'单次最多采购 10 台，当前为 '+value+' 台'}]
+     this.review=true
+   }
+ },
+ integer(v){return /^\d{0,5}$/.test(v)},
+ decimal(v){return /^(?:\d{1,7}(?:\.\d{0,2})?)?$/.test(v)},
+ cents(line){return Number(line.qty)*Math.round(Number(line.price)*100)},
+ money(n){return (n/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})},
+ reset(){this.version++;Object.assign(this,fresh())},
+ options(f){return [...new Map([...(this.selected[f.id]||[]),...(this.results[f.id]||[])].map(o=>[o.value,o])).values()]},
+ retain(f,v){
+ const ids=[].concat(v||[])
+ const all=this.options(f)
+ this.selected[f.id]=all.filter(o=>ids.includes(o.value))
+ this.search(f,'')
+ },
+ async search(f,query){
+ const k=f.id,q=query.trim(),n=this.seq[k]=(this.seq[k]||0)+1,version=this.version
+ const current=()=>this.seq[k]===n&&version===this.version
+ this.queries[k]=q;this.results[k]=[];this.failed[k]=false;this.busy[k]=!!q
+ if(!q)return
+ try{
+ const res=await fetch('/search?type='+f.remote+'&q='+encodeURIComponent(q)+(this.slow?'&slow':''))
+ if(!res.ok)throw Error()
+ const rows=await res.json()
+ if(current())this.results[k]=rows
+ }catch{if(current())this.failed[k]=true}finally{if(current())this.busy[k]=false}
+ },
+ check(f){
+ const v=this.form[f.id],label=this.selected[f.id]?.[0]?.label||''
+ this.errors[f.id]=f.req&&(v==null||!String(v).trim())?'请填写'+f.name:
+ label.includes('停用')?'供应商已停用，请重新选择':
+ f.id==='buyer'&&!label.includes('采购部')?'经办人须属于采购部':''
+ },
+ validate(){
+   fields.forEach(f=>this.check(f))
+   const issues=fields.filter(f=>this.errors[f.id]).map(f=>({field:f.name,reason:this.errors[f.id]}))
+   if(order){
+     for(const line of this.lines){
+       if(!line.warehouse||this.cents(line)<=0)issues.push({field:line.name,reason:'请填写正数数量、单价和收货仓库'})
+       else if(line.code==='SRV · C3'&&Number(line.qty)>10)
+         issues.push({field:line.name+' · 采购数量',reason:'单次最多采购 10 台，当前为 '+line.qty+' 台'})
+     }
+     this.issues=issues
+     this.review=issues.length>0
+   }
+   this.notice=issues.length?'还有 '+issues.length+' 项需要检查':'校验通过，仅本地演示'
+ }
+ }
+}).use(naive).mount('#app')
+</script></body></html>

@@ -1,0 +1,10 @@
+[
+ {"label":"客户编号","target":"TEST2026"},
+ {"label":"单位名称","target":"示例科技有限公司"},
+ {"label":"经办姓名","target":"测试员甲"},
+ {"label":"受理机构","target":"模拟城东支行"},
+ {"label":"登记编号","target":"DJ202612"},
+ {"label":"补打份数","target":"2"},
+ {"label":"补打原因","target":"原回单破损，申请补打留档。","kind":"area"},
+ {"label":"检查录入","target":"录入检查通过","kind":"validate"}
+]

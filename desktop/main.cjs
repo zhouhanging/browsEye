@@ -6,6 +6,37 @@ const root = path.resolve(__dirname, '..')
 const safe = { backgroundThrottling:!process.argv.includes('--browseye-test'), sandbox:true, contextIsolation:true, nodeIntegration:false, webSecurity:true }
 let win, browser, lab, service, mode='home', message='', quitting=false
 const toolbar = 64
+let half=false
+function setHalf(enabled){
+  stopVision?.()
+  half=enabled
+  if(half){
+    const area=require('electron').screen.getDisplayMatching(win.getBounds()).workArea
+    const width=Math.min(area.width,1280+(panel?320:0))
+    win.setContentSize(width,toolbar+720)
+    win.center()
+  }
+  browser.webContents.setZoomFactor(half?0.5:1)
+  resize()
+  send()
+}
+let togglePointer
+
+const {startVision}=require('./live.cjs')
+const demo=require('./demo.cjs')
+const tasks=require('../examples/naive/remote-cases.json')
+tasks.bank=[{skill:'BankAll',label:'回单补打登记 · 7 项'}]
+tasks.order=[{skill:'OrderAll',label:'整单填写 · 3 行明细'}]
+tasks.contract.unshift({skill:'ContractAll',label:'整页填写 · 7 个字段'})
+tasks.purchase.unshift(require('../examples/naive/purchase-remote.json'))
+let panel=false, stopVision=null
+function setPanel(open){
+  stopVision?.()
+  panel=open
+  if(half)setHalf(true)
+  else resize()
+  win.webContents.send('panel',{open,tasks})
+}
 function urlFor(value){
   let raw=value.trim()
   if(!raw) throw Error('请输入网址')
@@ -24,13 +55,18 @@ function send(){
   if(!win || win.isDestroyed() || !browser)return
   const wc=browser.webContents
   if(wc.isDestroyed())return
-  win.webContents.send('state',{mode,message,url:wc.getURL(),title:wc.getTitle(),loading:wc.isLoadingMainFrame(),back:wc.navigationHistory.canGoBack(),forward:wc.navigationHistory.canGoForward()})
+  win.webContents.send('state',{mode,half,message,url:wc.getURL(),title:wc.getTitle(),loading:wc.isLoadingMainFrame(),back:wc.navigationHistory.canGoBack(),forward:wc.navigationHistory.canGoForward()})
 }
 function resize(){
   const [width,height]=win.getContentSize()
-  for(const view of [browser,lab])if(view)view.setBounds({x:0,y:toolbar,width,height:height-toolbar})
+  const side=panel?(half?Math.max(220,width-1280):320):0
+  if(browser)browser.setBounds({x:0,y:toolbar,width:half?Math.min(width-side,1280):width-side,height:half?Math.min(720,height-toolbar):height-toolbar})
+  if(lab)lab.setBounds({x:0,y:toolbar,width,height:height-toolbar})
+  win.webContents.send('layout',{side,half})
 }
 function show(next){
+  stopVision?.()
+  if(next!=='web'&&panel)setPanel(false)
   mode=next
   message=''
   browser.setVisible(mode==='web')
@@ -44,7 +80,10 @@ function show(next){
 function shortcuts(wc){
   wc.on('before-input-event',(event,key)=>{
     if(key.type!=='keyDown'||!(key.meta||key.control))return
-    if(key.key.toLowerCase()==='l'){
+    if(key.shift&&key.key.toLowerCase()==='m'&&togglePointer){
+      event.preventDefault()
+      if(!key.isAutoRepeat)togglePointer()
+    }else if(key.key.toLowerCase()==='l'){
       event.preventDefault()
       win.webContents.focus()
       win.webContents.send('address')
@@ -106,12 +145,15 @@ app.whenReady().then(()=>{
   win=new BrowserWindow({opacity:process.argv.includes('--browseye-test')?0:1,title:'browsEye',width:1280,height:880,minWidth:740,minHeight:520,backgroundColor:'#f5f8fa',
     webPreferences:{...safe,preload:path.join(__dirname,'preload.cjs')}})
   if(process.argv.includes('--browseye-test'))win.setIgnoreMouseEvents(true)
+  else togglePointer=require('./pointer.cjs')(win)
   win.on('closed',()=>{
+    stopVision?.()
+    demo.close()
     quitting=true
     service?.kill()
     for(const v of [lab,browser])if(v&&!v.webContents.isDestroyed())v.webContents.close()
   })
-  win.on('resize',resize)
+  win.on('resize',()=>{stopVision?.();resize()})
   for(const name of ['browseye','lab']){
     const s=session.fromPartition(name)
     s.setPermissionRequestHandler((_,__,reply)=>reply(false))
@@ -123,6 +165,9 @@ app.whenReady().then(()=>{
   shortcuts(win.webContents)
   browser=view('browseye')
   const wc=browser.webContents
+  wc.on('did-finish-load',()=>wc.setZoomFactor(half?0.5:1))
+  wc.on('did-start-navigation',(_event,_url,_inPlace,main)=>{if(main)stopVision?.()})
+  wc.on('before-input-event',(_,key)=>{if(key.key==='Escape')stopVision?.()})
   wc.setWindowOpenHandler(({url})=>{
     if(isWeb(url))setImmediate(()=>navigate(url))
     return {action:'deny'}
@@ -139,6 +184,24 @@ app.whenReady().then(()=>{
   ipcMain.on('command',(event,action,value)=>{
     if(event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame)return
     switch(action){
+      case 'half':setHalf(!half);break
+      case 'panel':if(mode==='web')setPanel(!panel);break
+      case 'basic':navigate('http://127.0.0.1:4173/basic');setPanel(true);break
+      case 'bank':
+      case 'order':
+      case 'purchase':
+        case 'contract':
+        case 'stock':demo.open().then(url=>{navigate(url+action);setPanel(true);setHalf(action==='order'||action==='bank')});break
+      case 'demo':demo.open().then(url=>{navigate(url);setPanel(true)});break
+      case 'stop':stopVision?.();break
+      case 'vision':
+        if(mode==='web'&&panel&&!stopVision&&isWeb(wc.getURL())){
+          stopVision=startVision(win,wc,value,()=>{stopVision=null},{
+            bounds:()=>browser.getBounds(),
+            show:(point,click)=>togglePointer?.show(point&&{x:point.x,y:point.y+toolbar},click)
+          })
+        }
+        break
       case 'go': if(typeof value==='string')navigate(value);break
       case 'home':show('home');break
       case 'lab':launchLab();break

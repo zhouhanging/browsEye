@@ -1,0 +1,11 @@
+#decision{background:#f4f7fb;border:1px solid #dce5ed;padding:13px;border-radius:12px;margin:12px 0}
+#decision h3{font-size:17px;margin:6px 0;color:#133553}
+#decision p{font-size:13px;color:#466078;line-height:1.6;margin:4px 0 10px}
+#decision small{color:#647b92;font-size:12px}
+.option{display:flex;align-items:center;background:white;color:#687e92;font-size:12px;padding:8px;border:1.5px solid transparent;border-radius:6px;margin:4px 0}
+.option.target{border-color:#02836d;color:#006f5c}
+.option.active{background:#e0edff;color:#124a91}
+.option b{margin-left:auto;font-size:11px}
+#purchase,#runRemote{background:#007d69;color:white;width:100%}
+#purchase{max-width:300px;margin:18px auto}
+#events li:first-child{color:#006f5c;font-weight:600}

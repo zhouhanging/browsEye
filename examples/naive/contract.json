@@ -1,0 +1,10 @@
+[
+  {"kind":"text","label":"合同名称","target":"云平台扩容技术服务合同"},
+  {"kind":"date","label":"签约日期","target":"2026-12-25"},
+  {"label":"合同经办人","query":"李明","target":"李明 · 产品部 · 1397"},
+  {"label":"签约单位","query":"杭州云海","target":"杭州云海科技有限公司"},
+  {"kind":"select","label":"服务周期","target":"一年"},
+  {"label":"关联项目","query":"云平台","target":"P2603 · 云平台扩容二期"},
+  {"kind":"area","label":"交付约定","target":"交付部署文档及验收报告，双方确认后完成验收。"},
+  {"kind":"validate","label":"校验申请","target":"校验通过，仅本地演示"}
+]

@@ -12,6 +12,7 @@ button:focus{outline:2px solid #18a058}
  <template #empty>{{busy?'正在加载':'暂无数据'}}</template>
 </n-select>
 <p>{{message}}</p>
+<input style="margin-top:80px" v-if="!child" placeholder="备注（选填）" aria-label="备注">
 <button v-if="child" @click="confirm" style="font:inherit;color:inherit;padding:6px 14px;border:none;background:white">确认回填</button>
 </main>
 <script src="node_modules/vue/dist/vue.global.prod.js"></script>

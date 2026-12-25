@@ -76,7 +76,7 @@ class RemoteSelect(Field):
             if not o["panel"]:
                 return "UNRECOGNIZED"
             while o["loading"]:
-                frame = self.k.stable(self.deadline)
+                frame = self.k.stable(self.deadline, changed_only=True)
                 o = self.v.observe(frame, self.label, self.target)
                 self.k.trace.record("observation", field=self.f["id"], **o)
                 if self.v.observe(frame, self.label, query)["value"] < self.v.threshold:

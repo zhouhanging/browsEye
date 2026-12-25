@@ -1,0 +1,16 @@
+[
+ {"kind":"text","label":"订单名称","target":"研发中心网络升级"},
+ {"label":"采购负责人","query":"王晨","target":"王晨 · 采购部 · 1027"},
+ {"kind":"date","label":"到货日期","target":"2027-01-15"},
+ {"row":"计算服务器","kind":"text","label":"采购数量","target":"12","recovery":{"messages":["以下内容需要修改","计算服务器 · 采购数量","单次最多采购 10 台，当前为 12 台"],"button":"返回修改","replacement":"10"}},
+ {"row":"计算服务器","kind":"text","label":"含税单价","target":"8600"},
+ {"row":"计算服务器","kind":"select","label":"收货仓库","target":"杭州仓"},
+ {"row":"网络交换机","kind":"text","label":"采购数量","target":"24"},
+ {"row":"网络交换机","kind":"text","label":"含税单价","target":"1250"},
+ {"row":"网络交换机","kind":"select","label":"收货仓库","target":"上海仓"},
+ {"row":"光纤模块","kind":"text","label":"采购数量","target":"48"},
+ {"row":"光纤模块","kind":"text","label":"含税单价","target":"320"},
+ {"row":"光纤模块","kind":"select","label":"收货仓库","target":"杭州仓"},
+ {"kind":"amount","label":"订单合计","target":"131,360.00"},
+ {"kind":"validate","label":"校验订单","dialog":["以下内容需要修改","计算服务器 · 采购数量","单次最多采购 10 台，当前为 12 台"],"target":"校验通过，仅本地演示"}
+]

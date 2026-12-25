@@ -48,6 +48,7 @@ async function verify(){
   await web.executeJavaScript("document.querySelector('input').focus()")
   await web.insertText('保留内容')
   console.log('URL、跳转、交互、历史和渲染隔离通过')
+  if(!process.env.QUICK){
   await click('lab')
   const test=()=>webContents.getAllWebContents().find(w=>w!==web&&w.getURL().startsWith('http://127.0.0.1:'))
   await until(()=>test()&&!test().isLoading(),'lab')
@@ -60,6 +61,28 @@ async function verify(){
   await address('/two')
   assert.equal(await web.executeJavaScript("document.querySelector('input').value"),'保留内容')
   console.log('测试台回放、切回浏览器通过',origin)
+  }
+  await click('home')
+  // Background Chrome from the lab can still own the macOS foreground.
+  if(process.platform==='darwin')app.focus({steal:true})
+  wc.getOwnerBrowserWindow().focus()
+  await click('demo')
+  await until(()=>web.getTitle().includes('Naive UI')&&!web.isLoading(),'demo')
+  await wait(500)
+  async function inspect(id){
+    await click(id)
+    await until(()=>shell("!document.querySelector('#cancel').hidden"),'vision starts')
+    await until(()=>shell("document.querySelector('#cancel').hidden"),'vision ends')
+    const result=await shell("document.querySelector('#status').textContent")
+    console.log(result,await shell("document.querySelector('#events').innerText"))
+    return result
+  }
+  assert.equal(await inspect('observe'),'观察完成')
+  assert.equal(await inspect('execute'),'填写校验通过')
+  await click('observe')
+  await until(()=>shell("!document.querySelector('#cancel').hidden"),'vision starts')
+  await click('cancel')
+  await until(()=>shell("document.querySelector('#status').textContent==='操作已停止'"),'cancel')
   if(process.env.CHECK_HTTPS){
     await shell("document.getElementById('address').value='https://example.com';document.getElementById('locationForm').requestSubmit()")
     await until(()=>web.getTitle()==='Example Domain','HTTPS')
