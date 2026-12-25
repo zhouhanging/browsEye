@@ -3,7 +3,11 @@ const path=require('node:path')
 const fs=require('node:fs')
 const {once}=require('node:events')
 const dir=path.resolve(__dirname,'../examples/naive')
-const files=new Map([['/bank',['../bank/index.html','text/html; charset=utf-8']],
+const files=new Map([
+  ['/batch',['../batch/index.html','text/html; charset=utf-8']],
+  ['/batch.css',['../batch/batch.css','text/css; charset=utf-8']],
+  ['/batch.js',['../batch/batch.js','text/javascript; charset=utf-8']],
+  ['/bank',['../bank/index.html','text/html; charset=utf-8']],
   ...['/purchase','/contract','/stock','/order'].map(route=>[route,['purchase.html','text/html; charset=utf-8']]),
   ['/', ['index.html','text/html; charset=utf-8']],
   ['/node_modules/vue/dist/vue.global.prod.js',['node_modules/vue/dist/vue.global.prod.js','text/javascript']],

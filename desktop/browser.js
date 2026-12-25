@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 const {listen,command}=window.shellAPI
 let state={mode:'home'}
 let task,tasks={},route=''
-for(const name of ['purchase','contract','stock','order','bank'])$(name).onclick=()=>command(name)
+for(const name of ['batch','purchase','contract','stock','order','bank'])$(name).onclick=()=>command(name)
 function chooseTask(){
   const item=tasks[route]?.[$('scenario').selectedIndex]
   if(!item)return

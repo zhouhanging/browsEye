@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' 'unsafe-eval'; connect-src 'self'; img-src blob:; form-action 'none'">
+<title>批量付款申请 · 综合柜面演练</title>
+<link rel="stylesheet" href="/batch.css">
+</head>
+<body>
+<div id="app" v-cloak @dragover.prevent @drop.prevent>
+<header><div class="wrap flex">
+<svg viewBox="0 0 40 40" width="43" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 15L20 5l17 10H3zM8 19v12m8-12v12m8-12v12m8-12v12M3 35h34"/></svg>
+<b>综合柜面系统</b><i>教学环境</i><span class="divider"></span>对公结算　/　批量业务
+<span class="push">模拟城东支行　0099　　│　　柜员　TEST01</span></div></header>
+<nav><div class="wrap flex"><h1>批量付款申请</h1><span class="muted">BATCH-2026-0018</span>
+<a v-for="(title,i) in sections" :href="'#s'+i" :class="{current:active===i}">0{{i+1}}　{{title}}</a>
+<button class="push" @click="requestReset">清空表单</button></div></nav>
+<main class="wrap">
+<div class="left">
+<section v-for="(group,g) in groups.slice(0,2)" :key="g" :id="'s'+g">
+<h2>0{{g+1}}　{{sections[g]}}<small v-if="!g">带 * 项为必填</small></h2>
+<div class="grid">
+<field-control v-for="f in group" :key="f.id" :f="f" :values="values" :errors="errors" @edit="edit"></field-control>
+</div></section>
+<section id="s2">
+<h2>03　收款明细 <small>{{rows.length}} 笔 · 人民币</small>
+<button class="push" @click="duplicate" :disabled="picked.length!==1">复制所选</button>
+<button @click="remove" :disabled="!picked.length">删除所选 ({{picked.length}})</button>
+<button class="primary" @click="add">＋ 新增一行</button></h2>
+<div class="scroll" ref="sheet" tabindex="0" aria-label="可编辑收款明细，横向滚动查看更多列">
+<table><colgroup><col><col v-for="c in columns" :style="{width:c.width+'px'}"></colgroup>
+<thead><tr><th><input aria-label="全选明细" type="checkbox" :checked="picked.length===rows.length&&!!rows.length" @change="pickAll($event.target.checked)"> 序号</th>
+<th v-for="c in columns">{{c.label}}<em v-if="c.required"> *</em></th></tr></thead>
+<tbody><tr v-for="(row,i) in rows" :key="row.key" :class="{marked:picked.includes(row.key)}">
+<td><input type="checkbox" :aria-label="'选择第'+(i+1)+'行'" v-model="picked" :value="row.key"> {{String(i+1).padStart(2,'0')}}</td>
+<td v-for="c in columns" :key="c.id">
+<field-control :f="c" :values="row" :prefix="'r'+row.key+'-'" :caption="'第'+(i+1)+'行'" :errors="errors" @edit="edit"></field-control>
+</td></tr></tbody></table>
+</div>
+<div class="total flex"><span>合计 {{rows.length}} 笔</span><span class="push">付款总额（元）</span><b>{{money(total)}}</b></div>
+</section>
+<section v-for="(group,g) in groups.slice(2)" :key="g" :id="'s'+(g+3)">
+<h2>0{{g+4}}　{{sections[g+3]}}</h2>
+<div class="grid"><field-control v-for="f in group" :key="f.id" :f="f" :values="values" :errors="errors" @edit="edit"></field-control></div>
+</section>
+<section id="s5"><h2>06　复核与声明</h2>
+<div class="checks"><label v-for="(desc,i) in statements" :key="i" :class="{invalid:errors['check'+i]}">
+<input type="checkbox" :id="'check'+i" v-model="checks[i]" @change="edit('check'+i)"> {{desc}}</label></div>
+</section>
+</div>
+<aside>
+<section id="s6">
+<h2>07　附件材料 <small>{{files.length}} / 10</small></h2>
+<div class="files">
+<label>材料类别<select v-model="category" id="category"><option v-for="item in categories">{{item}}</option></select></label>
+<div class="drop" :class="{over}" @dragover.prevent="over=true" @dragleave="over=false" @drop.prevent="over=false;attach($event.dataTransfer.files)">
+<svg width="44" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 22V4m-7 7 7-7 7 7M4 19v8h24v-8"/></svg>
+<b>拖入附件或点击选择</b><small>PDF、PNG、JPG · 单个不超过 10 MB</small>
+<input id="attachment" type="file" multiple accept=".pdf,.png,.jpg,.jpeg" aria-label="上传附件" @change="attach($event.target.files);$event.target.value=''">
+</div>
+<p class="muted">文件仅在本次页面内使用，刷新后清除。请使用虚构材料。</p>
+<div v-for="(kind,i) in categories" class="filegroup">
+<div class="flex"><b>{{kind}}<em v-if="i<2"> *</em></b><small class="push" :class="{ok:has(kind)}">{{has(kind)?'已添加':i<2?'待添加':'选填'}}</small></div>
+<div class="file" v-for="file in files.filter(f=>f.kind===kind)" :key="file.key">
+<div>{{file.name}}<small>{{file.size}}</small></div>
+<button v-if="file.preview" @click="image=file.preview;$refs.preview.showModal()">查看</button>
+<button @click="detach(file)">移除</button></div></div>
+</div></section>
+<section><h2>批次核对</h2><dl><template v-for="[label,value] in summary"><dt>{{label}}</dt><dd>{{value}}</dd></template></dl>
+<p class="note">单笔演练上限 50 万元。申报金额与明细合计须一致，收款账号不能重复。</p>
+</section>
+</aside>
+</main>
+<footer><div class="wrap flex"><span class="badge">本地模拟</span><span role="status">{{notice||'仅校验录入内容，不发起付款'}}</span>
+<span class="push">共 {{rows.length}} 笔</span><strong>¥ {{money(total)}}</strong>
+<button @click="reconcile">按明细回填金额</button><button class="primary" @click="validate">检查整单</button></div></footer>
+<dialog ref="message"><h2>{{dialog.title}}</h2><div class="body"><p v-for="line in dialog.lines">{{line}}</p></div>
+<div class="flex buttons"><button v-if="dialog.action" class="push" @click="$refs.message.close()">取消</button>
+<button class="primary" @click="accept">{{dialog.button||'知道了'}}</button></div></dialog>
+<dialog ref="preview"><img :src="image" alt="附件预览"><button @click="$refs.preview.close()">关闭预览</button></dialog>
+</div>
+<script src="/node_modules/vue/dist/vue.global.prod.js"></script><script src="/batch.js"></script>
+</body></html>

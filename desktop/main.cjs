@@ -187,6 +187,9 @@ app.whenReady().then(()=>{
       case 'half':setHalf(!half);break
       case 'panel':if(mode==='web')setPanel(!panel);break
       case 'basic':navigate('http://127.0.0.1:4173/basic');setPanel(true);break
+      case 'batch':
+        demo.open().then(url=>{navigate(url+'batch');setPanel(false);setHalf(true)})
+        break
       case 'bank':
       case 'order':
       case 'purchase':
